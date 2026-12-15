@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add the MCP stdio gateway: tool allowlist, per-client token bucket, forbidden-pattern blocking, argument redaction, per-call audit JSON lines, a `serve`/`bench` CLI and an overhead measurement against a mock upstream.
 - Initial project structure from the factory utility template.
