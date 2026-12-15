@@ -478,11 +478,13 @@ fn an_oversize_upstream_line_is_rejected() {
 
 #[test]
 fn a_flood_of_unrelated_messages_is_cut_off() {
-    let (mut upstream, _server_input, mut server_output) = connect(Duration::from_secs(5), 1 << 16);
+    let (mut upstream, _server_input, server_output) = connect(Duration::from_secs(5), 1 << 16);
     let line = "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/ping\"}\n";
-    server_output
-        .write_all(line.repeat(300).as_bytes())
-        .expect("write");
+    let flood = line.repeat(300);
+    thread::spawn(move || {
+        let mut server_output = server_output;
+        let _ = server_output.write_all(flood.as_bytes());
+    });
     let request = json!({"jsonrpc": "2.0", "id": 1, "method": "ping"});
     let error = upstream.call(&request).expect_err("flood");
     assert_eq!(error.code(), "upstream_error");
