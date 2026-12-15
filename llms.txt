@@ -1,0 +1,16 @@
+# rust-mcp-gateway
+
+> Rust gateway between agents and MCP servers with a tool allowlist, per-client limits, sensitive argument redaction and a per-call audit log Rust crate `trysac-rust-mcp-gateway`, library `rust_mcp_gateway`, MIT licensed,
+> Rust >= 1.88 (edition 2024), standard library only.
+
+## Docs
+
+- [README](README.md): problem, install, usage example
+- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
+- [Architecture](docs/ARCHITECTURE.md): shape of the crate and its public API
+- [Testing](docs/TESTING.md): how to run and extend the tests
+
+## Optional
+
+- [Stack](docs/STACK.md): tools used and discarded
+- [Changelog](CHANGELOG.md): release history
