@@ -20,6 +20,7 @@ path = "src/lib.rs"
 conformance = []
 
 [dependencies]
+serde_json = ">=1,<2"
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }

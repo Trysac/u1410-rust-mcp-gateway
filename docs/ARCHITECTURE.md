@@ -1,31 +1,32 @@
 # Architecture
 
-## Purpose
+`rust_mcp_gateway` is a synchronous library plus a thin binary (`src/main.rs` calls `cli::run`).
 
-`trysac-rust-mcp-gateway` is a small, dependency-free Rust library: Rust gateway between agents and MCP servers with a tool allowlist, per-client limits, sensitive argument redaction and a per-call audit log
+| Module | Role |
+|---|---|
+| `gateway` | Policy engine: method filter, rate limit, allowlist, scan, forward, audit |
+| `config` | `Config` builder and strict JSON loader with size limits |
+| `pattern` | Case-insensitive glob matching for forbidden content |
+| `ratelimit` | Token bucket per client with max-entries eviction |
+| `redact` | Depth-limited scan and redaction of arguments (private) |
+| `trail` | `Clock`, `Verdict`, `AuditRecord`, RFC 3339 formatting |
+| `framing` | Bounded newline framing that never buffers beyond the limit |
+| `backend` | `Upstream` trait, `StdioUpstream` (child process) and `MockUpstream` |
+| `session` | The stdio loop `serve` |
+| `bench` | Overhead measurement against the mock |
+| `cli` | The `serve` and `bench` commands used by `src/main.rs` |
 
-## Shape
+## Flow of a `tools/call`
 
-```text
-caller code --> crate rust_mcp_gateway (src/lib.rs)
-                    |
-                    +-- pure functions, no I/O, no global mutable state
-                    +-- private modules under src/ (optional)
-```
+Client line, then `framing`, then `Gateway::handle_line`, then rate limit, allowlist and scan, then `Upstream::call`, then the response line. In every case one audit line with redacted arguments is written.
 
-- **Public API**: every `pub` item reachable from `src/lib.rs`. Private modules and `pub(crate)` items
-  may change without a major version.
-- **Errors**: invalid input returns `Err` with the crate's `Error` enum (`#[non_exhaustive]`, so new
-  variants are not breaking). The library never panics on input, prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept a trait (`std::io::Read` or a small custom
-  one) instead of opening resources, and record the choice in an ADR.
-- **Safety**: `unsafe` code is forbidden by the crate's lints.
+## Upstream transport
 
-## Quality contract
-
-`scripts/check` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
+`StdioUpstream` starts a reader thread that pushes lines into a bounded channel of 64 events. Each request waits for the matching reply by `id` for at most the configured timeout. Notifications get no reply. Non-matching messages are counted, and more than 256 of them fail the call.
 
 ## Decisions
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- Synchronous design: one client per stdio session. A reader thread and a bounded channel give the upstream timeout without an async runtime.
+- Only known methods are forwarded (default deny).
+- The rate limit is checked before the allowlist, so floods of disallowed calls cannot bypass it.
+- All clocks are injected through the `Clock` trait, so tests are deterministic.
